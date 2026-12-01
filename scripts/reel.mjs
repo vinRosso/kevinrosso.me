@@ -122,7 +122,7 @@ switch (command) {
   }
 
   case 'links': {
-    const entries = readTokens();
+    const entries = readTokens().sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
     if (!entries.length) console.log('No links yet.');
     for (const line of entries) {
       const [label, token] = line.split('=');
