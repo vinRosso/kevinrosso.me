@@ -20,8 +20,8 @@ const names =
     } and lets {providers.length > 1 ? 'them' : 'it'} set cookies. <a href="/privacy/">Privacy notice</a>
   </p>
   <div class="consent-actions">
-    <button class="btn" type="button" data-consent-choice="reject">Reject</button>
-    <button class="btn" type="button" data-consent-choice="accept">Accept</button>
+    <button class="choice" type="button" data-consent-choice="reject">Reject</button>
+    <button class="choice" type="button" data-consent-choice="accept">Accept</button>
   </div>
 </section>
 
@@ -110,7 +110,7 @@ const names =
     inset: auto 16px calc(var(--nav-h) + 16px);
     z-index: 110;
     display: grid;
-    gap: 14px;
+    gap: 10px;
     max-width: 560px;
     margin-inline: auto;
     padding: 20px 44px 20px 22px;
@@ -134,10 +134,33 @@ const names =
     font-weight: 600;
   }
 
+  /* Reject and Accept look exactly alike: neither choice is pushed. */
   .consent-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .choice {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: #fff;
+    font: 600 0.9rem/1 var(--font);
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .choice:hover,
+  .choice:focus-visible {
+    background: #3a3a3a;
+    color: var(--red-soft);
+  }
+
+  .choice:focus-visible {
+    outline: 2px solid var(--red-soft);
+    outline-offset: 2px;
   }
 
   .consent-close {
