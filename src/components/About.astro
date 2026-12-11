@@ -83,7 +83,7 @@ const coding = yearsSince(site.codingSince);
       try {
         const pdfjs = await import('pdfjs-dist');
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-        const pdf = await pdfjs.getDocument(src).promise;
+        const pdf = await pdfjs.getDocument({ url: src }).promise;
         if (run !== current) return;
         const width = viewer.clientWidth;
         const ratio = Math.min(window.devicePixelRatio || 1, 2);

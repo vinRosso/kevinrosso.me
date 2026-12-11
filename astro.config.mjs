@@ -7,6 +7,7 @@ import remarkCallouts from './src/plugins/remark-callouts.mjs';
 import remarkMermaid from './src/plugins/remark-mermaid.mjs';
 import rehypeLinkPreviews from './src/plugins/rehype-link-previews.mjs';
 import rehypeHeadingMath from './src/plugins/rehype-heading-math.mjs';
+import rehypeConsentEmbeds from './src/plugins/rehype-consent-embeds.mjs';
 import { bundledThemes } from 'shiki/themes';
 import mel from './src/plugins/mel.tmLanguage.mjs';
 import selfHost from './src/integrations/self-host.mjs';
@@ -38,7 +39,8 @@ export default defineConfig({
       remarkPlugins: [remarkMath, remarkCallouts, remarkMermaid],
       // Links get data-preview-* attributes (title, description, image) fetched from the target page.
       // rehypeHeadingMath must run before KaTeX: it reads the TeX source of maths in headings.
-      rehypePlugins: [rehypeHeadingMath, rehypeKatex, rehypeLinkPreviews],
+      // rehypeConsentEmbeds must be last: third-party iframes/scripts wait for the visitor's consent.
+      rehypePlugins: [rehypeHeadingMath, rehypeKatex, rehypeLinkPreviews, rehypeConsentEmbeds],
     }),
     // Shiki has no Maya MEL grammar: ```mel uses our own (src/plugins/mel.tmLanguage.mjs).
     shikiConfig: { theme, langs: [mel] },

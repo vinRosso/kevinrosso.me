@@ -64,7 +64,7 @@ const catHtml = catenary ? read(catenary) : '';
 check('catenary post holds its embeds for consent', /data-consent-src=/.test(catHtml));
 check('catenary post shows the consent banner', /data-consent-banner/.test(catHtml));
 const vimeo = [...catHtml.matchAll(/data-consent-src="(https:\/\/player\.vimeo\.com\/video\/[^"]*)"/g)].map((m) => m[1]);
-check('Vimeo embeds carry dnt=1', vimeo.length > 0 && vimeo.every((u) => /[?&]dnt=1/.test(u.replaceAll('&amp;', '&'))));
+check('Vimeo embeds carry dnt=1', vimeo.length > 0 && vimeo.every((u) => /[?&]dnt=1/.test(u.replace(/&(amp|#x26|#38);/g, '&'))));
 const plain = blogPages.find((f) => rel(f) === 'blog/car-autopilot/index.html');
 check('posts without embeds have no banner', plain ? !/data-consent-banner/.test(read(plain)) : false);
 

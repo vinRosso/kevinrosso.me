@@ -4,6 +4,8 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import RelatedPosts from '../../components/RelatedPosts.astro';
+import ConsentBanner from '../../components/ConsentBanner.astro';
+import { providersInMarkdown } from '../../plugins/embed-providers.mjs';
 import 'katex/dist/katex.min.css';
 import { getPosts, getListedPosts, postSlug, tagSlug, formatDate, type Post } from '../../lib/posts';
 
@@ -32,6 +34,8 @@ interface Props {
 const { post, newer, older } = Astro.props;
 const { title, description, date, cover, coverAlt, tags, externalUrl, externalLabel, toc, unlisted } = post.data;
 const { Content, headings, remarkPluginFrontmatter } = await render(post);
+// Third-party embeds in the post: they wait for consent (src/plugins/rehype-consent-embeds.mjs).
+const embedProviders = providersInMarkdown(post.body);
 // Headings with maths: KaTeX-rendered labels from src/plugins/rehype-heading-math.mjs.
 const headingLabels: Record<string, string> = remarkPluginFrontmatter?.headingLabels ?? {};
 
@@ -153,6 +157,7 @@ const jsonLd = [
       }
     </nav>
   </article>
+  {embedProviders.length > 0 && <ConsentBanner providers={embedProviders} />}
 </Base>
 
 <script>
