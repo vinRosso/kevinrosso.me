@@ -36,8 +36,15 @@ const coding = yearsSince(site.codingSince);
     </div>
 
     <aside class="docs" aria-label="Resume and portfolio" data-docs>
-      <div class="viewer" role="document" tabindex="0" aria-label={site.documents[0].label} data-viewer>
-        <p class="viewer-status" data-status>Loading…</p>
+      <div class="viewer-wrap">
+        <div class="viewer" role="document" tabindex="0" aria-label={site.documents[0].label} data-viewer>
+          <p class="viewer-status" data-status>Loading…</p>
+        </div>
+        <button class="expand" type="button" aria-label={`Enlarge ${site.documents[0].label.toLowerCase()}`} title="Enlarge" data-expand>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+        </button>
       </div>
       <div class="tabs" role="tablist">
         {
@@ -59,6 +66,16 @@ const coding = yearsSince(site.codingSince);
       </a>
     </aside>
   </div>
+
+  <!-- Full-screen reader for the resume and portfolio, opened by the enlarge button. -->
+  <dialog class="reader" aria-label={site.documents[0].label} data-reader>
+    <div class="reader-bar">
+      <p class="reader-title" data-reader-title>{site.documents[0].label}</p>
+      <a class="reader-download" href={`/docs/${site.documents[0].id}.pdf`} download data-reader-download>Download PDF</a>
+      <button class="reader-close" type="button" aria-label="Close" data-reader-close>×</button>
+    </div>
+    <div class="reader-pages" data-reader-pages></div>
+  </dialog>
 </section>
 
 <script>
@@ -71,7 +88,13 @@ const coding = yearsSince(site.codingSince);
     const tabs = [...docs.querySelectorAll<HTMLButtonElement>('.tab')];
     const viewer = docs.querySelector<HTMLElement>('[data-viewer]')!;
     const download = docs.querySelector<HTMLAnchorElement>('[data-download]')!;
-    let current = 0; // bumps on every switch, so a slow render of the previous file stops
+    const expand = docs.querySelector<HTMLButtonElement>('[data-expand]')!;
+    const reader = document.querySelector<HTMLDialogElement>('[data-reader]')!;
+    const readerPages = reader.querySelector<HTMLElement>('[data-reader-pages]')!;
+    const readerTitle = reader.querySelector<HTMLElement>('[data-reader-title]')!;
+    const readerDownload = reader.querySelector<HTMLAnchorElement>('[data-reader-download]')!;
+    let selected = tabs[0];
+
     // One loaded document per file, reused on every switch: pdf.js starts workers for each load.
     const loadedDocs = new Map<string, Promise<import('pdfjs-dist').PDFDocumentProxy>>();
     async function open(src: string) {
@@ -85,37 +108,63 @@ const coding = yearsSince(site.codingSince);
       return loadedDocs.get(src)!;
     }
 
-    async function render(src: string) {
-      const run = ++current;
+    // Draws every page of `src` into `target`, fitted to its width. Each target keeps a run
+    // counter that bumps on every new render, so a slow render of a previous file stops.
+    const runs = new WeakMap<HTMLElement, number>();
+    async function render(target: HTMLElement, src: string) {
+      const run = (runs.get(target) ?? 0) + 1;
+      runs.set(target, run);
+      const stale = () => runs.get(target) !== run;
       const status = document.createElement('p');
       status.className = 'viewer-status';
       status.textContent = 'Loading…';
-      viewer.replaceChildren(status);
-      viewer.scrollTop = 0;
+      target.replaceChildren(status);
+      target.scrollTop = 0;
       try {
         const pdf = await open(src);
-        if (run !== current) return;
-        const width = viewer.clientWidth;
+        if (stale()) return;
+        const width = target.clientWidth;
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
         status.remove();
         for (let n = 1; n <= pdf.numPages; n++) {
           const page = await pdf.getPage(n);
-          if (run !== current) return;
+          if (stale()) return;
           const base = page.getViewport({ scale: 1 });
           const viewport = page.getViewport({ scale: (width / base.width) * ratio });
           const canvas = document.createElement('canvas');
           canvas.width = Math.floor(viewport.width);
           canvas.height = Math.floor(viewport.height);
           canvas.setAttribute('aria-hidden', 'true');
-          viewer.append(canvas);
+          target.append(canvas);
           await page.render({ canvas, viewport }).promise;
         }
       } catch {
-        if (run !== current) return;
+        if (stale()) return;
         status.textContent = 'This document could not be shown here.';
-        viewer.replaceChildren(status);
+        target.replaceChildren(status);
       }
     }
+
+    expand.addEventListener('click', () => {
+      const label = selected.textContent?.trim() ?? '';
+      readerTitle.textContent = label;
+      reader.setAttribute('aria-label', label);
+      readerDownload.href = selected.dataset.src!;
+      document.documentElement.classList.add('reader-open');
+      reader.showModal();
+      render(readerPages, selected.dataset.src!);
+    });
+    reader.querySelector('[data-reader-close]')!.addEventListener('click', () => reader.close());
+    // A click on the dark area around the pages closes the reader.
+    reader.addEventListener('click', (e) => {
+      if (e.target === reader || e.target === readerPages) reader.close();
+    });
+    reader.addEventListener('close', () => {
+      document.documentElement.classList.remove('reader-open');
+      runs.set(readerPages, (runs.get(readerPages) ?? 0) + 1); // stop a render in progress
+      readerPages.replaceChildren();
+      expand.focus({ preventScroll: true });
+    });
 
     const show = (tab: HTMLButtonElement) => {
       const label = tab.textContent?.trim() ?? '';
@@ -123,7 +172,9 @@ const coding = yearsSince(site.codingSince);
       viewer.setAttribute('aria-label', label);
       download.href = tab.dataset.src!;
       download.textContent = `Download ${label.toLowerCase()} (PDF)`;
-      render(tab.dataset.src!);
+      expand.setAttribute('aria-label', `Enlarge ${label.toLowerCase()}`);
+      selected = tab;
+      render(viewer, tab.dataset.src!);
     };
     tabs.forEach((t) => t.addEventListener('click', () => show(t)));
 
@@ -132,7 +183,7 @@ const coding = yearsSince(site.codingSince);
     const first = () => {
       if (started) return;
       started = true;
-      render(tabs[0].dataset.src!);
+      render(viewer, tabs[0].dataset.src!);
     };
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
@@ -227,6 +278,114 @@ const coding = yearsSince(site.codingSince);
     margin: auto;
     color: var(--muted);
     font-size: 0.9rem;
+  }
+
+  .viewer-wrap {
+    position: relative;
+  }
+
+  .expand {
+    position: absolute;
+    top: 10px;
+    right: 22px; /* clear of the viewer's scrollbar */
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: rgb(16 16 16 / 0.8);
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .expand:hover,
+  .expand:focus-visible {
+    background: var(--red);
+  }
+
+  :global(html.reader-open) {
+    overflow: hidden;
+  }
+
+  .reader {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--bg);
+    color: #fff;
+  }
+
+  .reader[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .reader::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  .reader-bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 12px clamp(16px, 3vw, 32px);
+    border-bottom: 1px solid var(--surface-2);
+  }
+
+  .reader-title {
+    flex: 1;
+    font-weight: 700;
+  }
+
+  .reader-download {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .reader-download:hover {
+    color: var(--red-soft);
+  }
+
+  .reader-close {
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: 400 2rem/1 var(--font);
+    cursor: pointer;
+  }
+
+  .reader-close:hover,
+  .reader-close:focus-visible {
+    color: var(--red-soft);
+  }
+
+  .reader-pages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: min(100%, 1000px);
+    margin-inline: auto;
+    padding: 24px 16px 48px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .reader-pages :global(canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #fff;
+    box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
   }
 
   .download {
