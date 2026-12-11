@@ -78,6 +78,8 @@ const names =
       store(choice);
       banner.hidden = true;
       if (choice === 'accept') loadEmbeds();
+      // Withdrawing consent: the loaded players can't be unloaded cleanly, so start the page afresh.
+      else if (loaded) location.reload();
     };
 
     banner.querySelectorAll<HTMLButtonElement>('[data-consent-choice]').forEach((b) =>

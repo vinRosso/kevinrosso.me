@@ -3,8 +3,12 @@
 // - an external <iframe> keeps its place and size but shows a placeholder (srcdoc); its address
 //   moves to data-consent-src. Vimeo players also get dnt=1 (no tracking cookies).
 // - an external <script> becomes inert (type="text/plain"), its address in data-consent-src.
-// Must run last: it parses the raw HTML of the post itself, because Astro only does that after
-// the user plugins.
+// - any other element that would load from another site (img, video, audio, source, track,
+//   embed, object: src, srcset, poster, data) stops the build: download the file into the post
+//   folder instead, or ask for an embed that can wait for consent.
+// The providers found are stored in the post's frontmatter (embedProviders), read by the post
+// page to show the banner. Must run last: it parses the raw HTML of the post itself, because
+// Astro only does that after the user plugins.
 import rehypeRaw from 'rehype-raw';
 import { providerOf } from './embed-providers.mjs';
 
@@ -33,8 +37,32 @@ function withDnt(src) {
   }
 }
 
-function walk(node) {
+const MEDIA_ATTRS = {
+  img: ['src', 'srcSet'],
+  source: ['src', 'srcSet'],
+  video: ['src', 'poster'],
+  audio: ['src'],
+  track: ['src'],
+  embed: ['src'],
+  object: ['data'],
+};
+
+function externalMedia(node) {
+  for (const attr of MEDIA_ATTRS[node.tagName] ?? []) {
+    const value = node.properties?.[attr];
+    const urls = attr === 'srcSet' ? String(value ?? '').split(',').map((c) => c.trim().split(/\s+/)[0]) : [value];
+    const hit = urls.find((u) => providerOf(u));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function walk(node, file, providers) {
   if (node.type === 'element') {
+    const remote = externalMedia(node);
+    if (remote) {
+      file.fail(`<${node.tagName}> loads ${remote} from another site before consent: download it into the post folder instead`);
+    }
     const p = node.properties ?? {};
     const provider = providerOf(p.src);
     if (provider && node.tagName === 'iframe') {
@@ -42,21 +70,26 @@ function walk(node) {
       p.dataProvider = provider;
       p.srcDoc = placeholder(provider);
       delete p.src;
+      providers.add(provider);
     } else if (provider && node.tagName === 'script') {
       p.dataConsentSrc = String(p.src);
       p.dataProvider = provider;
       p.type = 'text/plain';
       delete p.src;
+      providers.add(provider);
     }
   }
-  for (const child of node.children ?? []) walk(child);
+  for (const child of node.children ?? []) walk(child, file, providers);
 }
 
 export default function rehypeConsentEmbeds() {
   const raw = rehypeRaw();
   return (tree, file) => {
     const parsed = raw(tree, file);
-    walk(parsed);
+    const providers = new Set();
+    walk(parsed, file, providers);
+    const frontmatter = file.data.astro?.frontmatter;
+    if (frontmatter) frontmatter.embedProviders = [...providers];
     return parsed;
   };
 }

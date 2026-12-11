@@ -3,11 +3,14 @@ import Base from '../layouts/Base.astro';
 import EmailLink from '../components/EmailLink.astro';
 import { site } from '../data/site';
 import { contactEmail } from '../lib/email';
+import { getReelConfig } from '../lib/reel';
 
 // Update this date whenever the text below changes.
 const updated = '11 December 2026';
 const hasEmail = Boolean(contactEmail());
 const linkedin = site.socials.find((s) => s.icon === 'linkedin')?.href;
+// REEL_PUBLIC shows the reel to everyone: the Vimeo player then loads with the home page.
+const reelPublic = (await getReelConfig()).mode === 'public';
 ---
 
 <Base title="Privacy notice" description={`How ${site.name}'s website handles your data.`}>
@@ -16,8 +19,8 @@ const linkedin = site.socials.find((s) => s.icon === 'linkedin')?.href;
     <p class="updated">Last updated: {updated}</p>
 
     <p class="summary">
-      In short: no advertising, no profiling, no cookies on the home page. Visits are counted without cookies. Videos
-      and applets from other services on the blog load only if you accept them.
+      In short: no advertising, no profiling, no tracking cookies. Visits are counted without cookies. Videos and
+      applets from other services on the blog load only if you accept them.
     </p>
 
     <h2>Who is responsible</h2>
@@ -69,10 +72,14 @@ const linkedin = site.socials.find((s) => s.icon === 'linkedin')?.href;
 
     <h2>Showreel (Vimeo)</h2>
     <p>
-      The reel is hosted on Vimeo (Vimeo.com, Inc., USA) and loads only after you unlock it. It is embedded with
-      Vimeo's "do not track" option, so Vimeo sets no tracking cookies, but it receives your IP address and browser
-      data in order to play the video. The password or link you used is kept in your browser's session storage until
-      you close the tab, so you don't have to type it again. See
+      The reel is hosted on Vimeo (Vimeo.com, Inc., USA){
+        reelPublic ? ' and its player loads with the home page' : ' and loads only after you unlock it'
+      }. It is embedded with Vimeo's "do not track" option, so Vimeo sets no tracking cookies, but it receives your IP
+      address and browser data in order to play the video. Legal basis: legitimate interest in showing my work
+      (Art. 6(1)(f) GDPR); Vimeo takes part in the EU-US Data Privacy Framework.{
+        !reelPublic &&
+          ' The password or link you used is kept in your browser\'s session storage until you close the tab, so you don\'t have to type it again.'
+      } See
       <a href="https://vimeo.com/privacy">Vimeo's privacy policy</a>.
     </p>
 

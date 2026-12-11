@@ -56,9 +56,9 @@ check('link-preview image files exist', missing.length === 0, missing.slice(0, 5
 
 // 4. Blog embeds held back until consent.
 const blogPages = pages.filter((f) => rel(f).startsWith('blog/'));
-const external = /<(iframe|script)\b[^>]*\ssrc="(https?:)?\/\/(?!kevinrosso\.me|gc\.zgo\.at)[^"]+"/gi;
+const external = /<(iframe|script|img|video|audio|source|track|embed|object)\b[^>]*\s(src|srcset|poster|data)="(https?:)?\/\/(?!kevinrosso\.me|gc\.zgo\.at)[^"]+"/gi;
 const leaks = blogPages.flatMap((f) => [...read(f).matchAll(external)].map((m) => `${rel(f)}: ${m[0].slice(0, 90)}`));
-check('no third-party iframe/script loads on blog pages', leaks.length === 0, leaks.slice(0, 5).join('\n      '));
+check('no third-party embed or media loads on blog pages', leaks.length === 0, leaks.slice(0, 5).join('\n      '));
 const catenary = blogPages.find((f) => rel(f) === 'blog/kr-catenary/index.html');
 const catHtml = catenary ? read(catenary) : '';
 check('catenary post holds its embeds for consent', /data-consent-src=/.test(catHtml));

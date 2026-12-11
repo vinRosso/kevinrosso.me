@@ -41,6 +41,11 @@ jobs:
           REEL_PUBLIC: ${{ secrets.REEL_PUBLIC }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
 
+      # Privacy checks on the built site (scripts/check-compliance.mjs): nothing ships that
+      # loads third-party content before consent, and the legal pages are in place.
+      - name: Check
+        run: npm run check
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

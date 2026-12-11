@@ -18,13 +18,3 @@ export function providerOf(src) {
     return null;
   }
 }
-
-/** Providers embedded by a post, read from its Markdown source (iframes and scripts with an external src). */
-export function providersInMarkdown(body = '') {
-  const found = new Set();
-  for (const m of body.matchAll(/<(?:iframe|script)\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) {
-    const name = providerOf(m[1]);
-    if (name) found.add(name);
-  }
-  return [...found];
-}

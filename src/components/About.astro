@@ -72,6 +72,18 @@ const coding = yearsSince(site.codingSince);
     const viewer = docs.querySelector<HTMLElement>('[data-viewer]')!;
     const download = docs.querySelector<HTMLAnchorElement>('[data-download]')!;
     let current = 0; // bumps on every switch, so a slow render of the previous file stops
+    // One loaded document per file, reused on every switch: pdf.js starts workers for each load.
+    const loadedDocs = new Map<string, Promise<import('pdfjs-dist').PDFDocumentProxy>>();
+    async function open(src: string) {
+      if (!loadedDocs.has(src)) {
+        const pdfjs = await import('pdfjs-dist');
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        const doc = pdfjs.getDocument({ url: src }).promise;
+        doc.catch(() => loadedDocs.delete(src)); // a failed load is retried on the next switch
+        loadedDocs.set(src, doc);
+      }
+      return loadedDocs.get(src)!;
+    }
 
     async function render(src: string) {
       const run = ++current;
@@ -81,9 +93,7 @@ const coding = yearsSince(site.codingSince);
       viewer.replaceChildren(status);
       viewer.scrollTop = 0;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-        const pdf = await pdfjs.getDocument({ url: src }).promise;
+        const pdf = await open(src);
         if (run !== current) return;
         const width = viewer.clientWidth;
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
