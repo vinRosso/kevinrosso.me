@@ -1,13 +1,24 @@
 ---
-// Legal footer on every page: name, VAT number (when set), privacy notice.
+// Legal footer on every page: name, VAT number (VAT_NUMBER secret, when set), privacy notice.
 // "Cookie settings" stays hidden; ConsentBanner.astro shows it on pages with blocked embeds.
 import { site } from '../data/site';
+import RevealText from './RevealText.astro';
+import { secretValue } from '../lib/secrets';
+
+// From the VAT_NUMBER secret (src/lib/secrets.ts): not in the repository, scrambled in the page.
+const hasVat = Boolean(secretValue('VAT_NUMBER'));
 ---
 
 <footer class="site-footer">
   <p>
     <span>&copy; {new Date().getFullYear()} {site.name}</span>
-    {site.vatNumber && <span>VAT {site.vatNumber}</span>}
+    {
+      hasVat && (
+        <span>
+          VAT <RevealText name="VAT_NUMBER" />
+        </span>
+      )
+    }
     <a href="/privacy/">Privacy</a>
     <button type="button" class="linkish" data-consent-open hidden>Cookie settings</button>
   </p>

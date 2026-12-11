@@ -39,6 +39,23 @@ check('every page links to /privacy/', noPrivacyLink.length === 0, noPrivacyLink
 const home = read(join(DIST, 'index.html'));
 check('home page has exactly one © line', (home.match(/©|&copy;/g) ?? []).length === 1);
 
+// Contact details from secrets (CONTACT_EMAIL, VAT_NUMBER, ADDRESS) never appear in plain text;
+// VAT number and address are shipped scrambled where they are shown. Skipped when not set.
+const scramble = (v) => Buffer.from([...v].reverse().join('')).toString('base64');
+for (const name of ['CONTACT_EMAIL', 'VAT_NUMBER', 'ADDRESS']) {
+  const value = (process.env[name] ?? '').trim();
+  if (!value) {
+    console.log(`SKIP  ${name} not set`);
+    continue;
+  }
+  const plain = [...pages, ...scripts].filter((f) => read(f).includes(value));
+  check(`${name} is not in plain text`, plain.length === 0, plain.map(rel).join(', '));
+}
+const vat = (process.env.VAT_NUMBER ?? '').trim();
+if (vat) check('every page shows the scrambled VAT number', pages.filter((f) => !read(f).includes(scramble(vat))).length === 0);
+const address = (process.env.ADDRESS ?? '').trim();
+if (address) check('privacy page shows the scrambled address', read(join(DIST, 'privacy/index.html')).includes(scramble(address)));
+
 // 2. Résumé and portfolio served by the site, never from Google in the browser.
 for (const doc of ['resume', 'portfolio']) {
   const p = join(DIST, 'docs', `${doc}.pdf`);

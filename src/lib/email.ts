@@ -1,12 +1,5 @@
-// The contact address is not in the repository nor in the page source: it is read at build
-// time (CONTACT_EMAIL secret / .env) and shipped scrambled (reversed + base64). EmailLink.astro
-// unscrambles it when a real visitor first moves the mouse, touches the screen or presses a key.
+// The contact address: see src/lib/secrets.ts.
+import { scramble, secretValue } from './secrets';
 
-export function contactEmail(): string {
-  return ((import.meta.env.CONTACT_EMAIL ?? process.env.CONTACT_EMAIL ?? '') as string).trim();
-}
-
-export function scrambledEmail(): string {
-  const email = contactEmail();
-  return email ? Buffer.from([...email].reverse().join('')).toString('base64') : '';
-}
+export const contactEmail = (): string => secretValue('CONTACT_EMAIL');
+export const scrambledEmail = (): string => scramble(contactEmail());

@@ -40,11 +40,17 @@ jobs:
           REEL_LINK_TOKEN: ${{ secrets.REEL_LINK_TOKEN }}
           REEL_PUBLIC: ${{ secrets.REEL_PUBLIC }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+          VAT_NUMBER: ${{ secrets.VAT_NUMBER }}
+          ADDRESS: ${{ secrets.ADDRESS }}
 
       # Privacy checks on the built site (scripts/check-compliance.mjs): nothing ships that
       # loads third-party content before consent, and the legal pages are in place.
       - name: Check
         run: npm run check
+        env:
+          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+          VAT_NUMBER: ${{ secrets.VAT_NUMBER }}
+          ADDRESS: ${{ secrets.ADDRESS }}
 
       - uses: actions/upload-pages-artifact@v3
         with:

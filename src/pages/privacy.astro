@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import EmailLink from '../components/EmailLink.astro';
+import RevealText from '../components/RevealText.astro';
+import { secretValue } from '../lib/secrets';
 import { site } from '../data/site';
 import { contactEmail } from '../lib/email';
 import { getReelConfig } from '../lib/reel';
@@ -8,6 +10,8 @@ import { getReelConfig } from '../lib/reel';
 // Update this date whenever the text below changes.
 const updated = '11 December 2026';
 const hasEmail = Boolean(contactEmail());
+const hasVat = Boolean(secretValue('VAT_NUMBER'));
+const hasAddress = Boolean(secretValue('ADDRESS'));
 const linkedin = site.socials.find((s) => s.icon === 'linkedin')?.href;
 // REEL_PUBLIC shows the reel to everyone: the Vimeo player then loads with the home page.
 const reelPublic = (await getReelConfig()).mode === 'public';
@@ -29,8 +33,20 @@ const reelPublic = (await getReelConfig()).mode === 'public';
       under the EU General Data Protection Regulation, GDPR).
     </p>
     <ul>
-      {site.vatNumber && <li>VAT number: {site.vatNumber}</li>}
-      {site.address && <li>Address: {site.address}</li>}
+      {
+        hasVat && (
+          <li>
+            VAT number: <RevealText name="VAT_NUMBER" />
+          </li>
+        )
+      }
+      {
+        hasAddress && (
+          <li>
+            Address: <RevealText name="ADDRESS" />
+          </li>
+        )
+      }
       {
         hasEmail ? (
           <li>

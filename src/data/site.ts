@@ -22,10 +22,8 @@ export const site = {
   // Line shown under the role on the home page, with the contact buttons. Empty = hidden.
   availability: 'Open to work',
 
-  // Shown in the footer and on the privacy page. Empty = hidden.
-  vatNumber: '',
-  // Postal address, shown only on the privacy page. Empty = not published.
-  address: '',
+  // VAT number (footer + privacy page) and postal address (privacy page only) are not stored
+  // here: they come from the VAT_NUMBER and ADDRESS secrets / .env values (src/lib/secrets.ts).
 
   // Used to keep the "years" in the About section always up to date.
   riggingSince: '2022-03-01',
@@ -36,7 +34,7 @@ export const site = {
   goatcounter: 'kevinrosso',
 
   // Topics listed in the structured data (what search engines know you for).
-  knowsAbout: ['Character rigging', 'Creature rigging', 'Deformation and skinning', 'Python tooling', 'OpenUSD', 'Autodesk Maya', 'Unreal Engine Control Rig'],
+  knowsAbout: ['Character rigging', 'Creature rigging', 'Deformation and skinning', 'Python tooling', 'OpenUSD', 'Autodesk Maya', 'Unreal Engine Control Rig', 'Technical artist'],
 
   // The contact email is not stored here (this repository is public): it comes from the
   // CONTACT_EMAIL secret / .env value and is only shown to real visitors (see Contacts.astro).
