@@ -1,7 +1,10 @@
 // Serves third-party content from the site itself, so visitors' browsers never contact
 // Google Drive: the documents of src/data/documents.ts are downloaded into public/docs/
 // (git-ignored) before the build, and on `astro dev` when missing or older than a day.
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+// Link-preview images (src/plugins/rehype-link-previews.mjs) are written to public/link-previews/
+// while pages render, possibly after public/ was copied: they are copied into the build at the end.
+import { cp, mkdir, stat, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { documents } from '../data/documents.ts';
 
 const DAY = 24 * 3600 * 1000;
@@ -41,6 +44,10 @@ export default function selfHost() {
             logger.warn(message);
           }
         }
+      },
+      'astro:build:done': async ({ dir }) => {
+        const previews = new URL('../../public/link-previews/', import.meta.url);
+        if (existsSync(previews)) await cp(previews, new URL('link-previews/', dir), { recursive: true });
       },
     },
   };
