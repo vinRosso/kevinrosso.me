@@ -3,13 +3,23 @@
 // attributes. The post page shows them in a card when the link is hovered (see the script in
 // src/pages/blog/[...slug].astro). Pages that can't be read (login walls, timeouts, no metadata)
 // simply get no preview. Results are cached in .cache/link-previews.json.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+//
+// Preview images are downloaded too, shrunk to a small WebP and served by the site from
+// /link-previews/ (public/link-previews/, git-ignored), so hovering a link never makes the
+// visitor's browser contact the linked site. An image that can't be fetched or read is left out.
+import { createHash } from 'node:crypto';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
 
 const CACHE_FILE = new URL('../../.cache/link-previews.json', import.meta.url);
 const OK_TTL = 7 * 24 * 3600 * 1000; // re-check a good preview after a week
 const FAIL_TTL = 24 * 3600 * 1000; // retry a failed one after a day
 const UA = 'Mozilla/5.0 (compatible; kevinrosso.me link-preview)';
 const OWN_HOSTS = new Set(['kevinrosso.me', 'www.kevinrosso.me']);
+
+const IMAGE_DIR = new URL('../../public/link-previews/', import.meta.url);
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const IMAGE_WIDTH = 480;
 
 let cache; // url -> { at, data | null }
 const inflight = new Map();
@@ -103,6 +113,38 @@ async function preview(url) {
   return inflight.get(url);
 }
 
+const localImages = new Map(); // remote image url -> Promise<local path | undefined>
+
+async function makeLocalImage(remote, file, path) {
+  try {
+    await access(file);
+    return path; // already downloaded
+  } catch {
+    /* not there yet */
+  }
+  const res = await fetch(remote, { headers: { 'user-agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(10_000) });
+  if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) return undefined;
+  if (Number(res.headers.get('content-length') ?? 0) > IMAGE_MAX_BYTES) return undefined;
+  const input = Buffer.from(await res.arrayBuffer());
+  if (input.length > IMAGE_MAX_BYTES) return undefined;
+  const output = await sharp(input, { limitInputPixels: 40_000_000 })
+    .resize({ width: IMAGE_WIDTH, withoutEnlargement: true })
+    .webp({ quality: 75 })
+    .toBuffer();
+  await mkdir(IMAGE_DIR, { recursive: true });
+  await writeFile(file, output);
+  return path;
+}
+
+/** Local copy of a preview image: '/link-previews/<hash>.webp', or undefined when it can't be made. */
+export function localPreviewImage(remote) {
+  if (!localImages.has(remote)) {
+    const name = `${createHash('sha1').update(remote).digest('hex')}.webp`;
+    localImages.set(remote, makeLocalImage(remote, new URL(name, IMAGE_DIR), `/link-previews/${name}`).catch(() => undefined));
+  }
+  return localImages.get(remote);
+}
+
 function isExternal(href) {
   if (typeof href !== 'string' || !/^https?:\/\//i.test(href)) return false;
   try {
@@ -131,7 +173,8 @@ export default function rehypeLinkPreviews() {
         if (!data) return;
         a.properties.dataPreviewTitle = data.title;
         if (data.description) a.properties.dataPreviewDesc = data.description;
-        if (data.image) a.properties.dataPreviewImage = data.image;
+        const image = data.image && (await localPreviewImage(data.image));
+        if (image) a.properties.dataPreviewImage = image;
         a.properties.dataPreviewSite = data.site;
       }),
     );

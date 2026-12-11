@@ -1,13 +1,10 @@
 ---
 import { site } from '../data/site';
+import EmailLink from './EmailLink.astro';
+import { contactEmail } from '../lib/email';
 
 const socials = site.socials.filter((s) => s.href);
-
-// The address is not in the repository nor in the page source: it is read at build time and
-// shipped scrambled (reversed + base64). The script below unscrambles it when a real visitor
-// first moves the mouse, touches the screen or presses a key, so crawlers never see it.
-const email = ((import.meta.env.CONTACT_EMAIL ?? process.env.CONTACT_EMAIL ?? '') as string).trim();
-const scrambled = email ? Buffer.from([...email].reverse().join('')).toString('base64') : '';
+const email = contactEmail();
 const linkedin = socials.find((s) => s.icon === 'linkedin')?.href;
 if (!email) console.warn('[contacts] CONTACT_EMAIL is not set: the email link will not be shown.');
 ---
@@ -15,11 +12,9 @@ if (!email) console.warn('[contacts] CONTACT_EMAIL is not set: the email link wi
 <section id="contacts" class="contacts">
   <h2 class="lead">Let's work together</h2>
   {
-    scrambled && (
+    email && (
       <>
-        <a class="mail" href="#contacts" data-mail={scrambled}>
-          Email me
-        </a>
+        <EmailLink class="mail" />
         <noscript>
           <p class="mail-note">
             Turn on JavaScript to see my email address{linkedin && <>, or write to me on <a href={linkedin}>LinkedIn</a></>}.
@@ -40,32 +35,8 @@ if (!email) console.warn('[contacts] CONTACT_EMAIL is not set: the email link wi
       ))
     }
   </ul>
-
-  <p class="copy">&copy; {new Date().getFullYear()} {site.name}</p>
 </section>
 
-<script>
-  const link = document.querySelector<HTMLAnchorElement>('[data-mail]');
-  if (link) {
-    const reveal = () => {
-      if (!link.dataset.mail) return;
-      const address = [...atob(link.dataset.mail)].reverse().join('');
-      link.textContent = address;
-      link.href = `mailto:${address}`;
-      delete link.dataset.mail;
-      events.forEach((e) => removeEventListener(e, reveal));
-    };
-    const events = ['pointermove', 'pointerdown', 'touchstart', 'keydown'];
-    events.forEach((e) => addEventListener(e, reveal, { passive: true }));
-    // Clicking "Email me" before anything else has moved: show it instead of jumping.
-    link.addEventListener('click', (ev) => {
-      if (link.dataset.mail) {
-        ev.preventDefault();
-        reveal();
-      }
-    });
-  }
-</script>
 
 <style>
   .contacts {
@@ -74,7 +45,7 @@ if (!email) console.warn('[contacts] CONTACT_EMAIL is not set: the email link wi
     flex-direction: column;
     align-items: center;
     gap: 28px;
-    padding: 100px var(--gutter) calc(var(--nav-h) + 48px);
+    padding: 100px var(--gutter) 48px;
   }
 
   .contacts > * {
@@ -89,7 +60,7 @@ if (!email) console.warn('[contacts] CONTACT_EMAIL is not set: the email link wi
 
   /* Dark outline (background colour) around texts and icons, so the
      lines passing behind them don't get in the way of reading. */
-  .mail {
+  .contacts :global(.mail) {
     color: #fff;
     font-size: clamp(1rem, 2vw, 1.4rem);
     font-weight: 300;
@@ -102,7 +73,7 @@ if (!email) console.warn('[contacts] CONTACT_EMAIL is not set: the email link wi
     filter: url(#halo-sm);
   }
 
-  .mail:hover {
+  .contacts :global(.mail:hover) {
     color: var(--red-soft);
   }
 
@@ -137,10 +108,4 @@ if (!email) console.warn('[contacts] CONTACT_EMAIL is not set: the email link wi
     border-radius: 20%;
   }
 
-  .copy {
-    margin-top: 24px;
-    color: #5c5c5c;
-    font-size: 0.8rem;
-    filter: url(#halo-sm);
-  }
 </style>

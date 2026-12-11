@@ -1,0 +1,67 @@
+---
+// Legal footer on every page: name, VAT number (VAT_NUMBER secret, when set), privacy notice.
+// "Cookie settings" stays hidden; ConsentBanner.astro shows it on pages with blocked embeds.
+import { site } from '../data/site';
+import RevealText from './RevealText.astro';
+import { secretValue } from '../lib/secrets';
+
+// From the VAT_NUMBER secret (src/lib/secrets.ts): not in the repository, scrambled in the page.
+const hasVat = Boolean(secretValue('VAT_NUMBER'));
+---
+
+<footer class="site-footer">
+  <p>
+    <span>&copy; {new Date().getFullYear()} {site.name}</span>
+    {
+      hasVat && (
+        <span>
+          VAT <RevealText name="VAT_NUMBER" />
+        </span>
+      )
+    }
+    <a href="/privacy/">Privacy</a>
+    <button type="button" class="linkish" data-consent-open hidden>Cookie settings</button>
+  </p>
+</footer>
+
+<style>
+  .site-footer {
+    position: relative;
+    z-index: 2;
+    padding: 24px var(--gutter) calc(var(--nav-h) + 32px);
+    color: #6b6b6b;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .site-footer p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 18px;
+  }
+
+  .site-footer a,
+  .linkish {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .site-footer a:hover,
+  .linkish:hover {
+    color: var(--text);
+  }
+
+  .linkish {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .linkish[hidden] {
+    display: none;
+  }
+</style>

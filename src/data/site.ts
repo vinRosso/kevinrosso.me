@@ -8,6 +8,7 @@ import romulus from '../assets/posters/romulus.jpg';
 import youngWoman from '../assets/posters/young_woman_and_the_sea.jpg';
 import adagio from '../assets/posters/adagio.jpg';
 import enea from '../assets/posters/enea.jpg';
+import { documents } from './documents';
 
 export const site = {
   name: 'Kevin Rosso',
@@ -21,6 +22,9 @@ export const site = {
   // Line shown under the role on the home page, with the contact buttons. Empty = hidden.
   availability: 'Open to work',
 
+  // VAT number (footer + privacy page) and postal address (privacy page only) are not stored
+  // here: they come from the VAT_NUMBER and ADDRESS secrets / .env values (src/lib/secrets.ts).
+
   // Used to keep the "years" in the About section always up to date.
   riggingSince: '2022-03-01',
   codingSince: '2016-09-01',
@@ -30,19 +34,12 @@ export const site = {
   goatcounter: 'kevinrosso',
 
   // Topics listed in the structured data (what search engines know you for).
-  knowsAbout: ['Character rigging', 'Creature rigging', 'Deformation and skinning', 'Python tooling', 'OpenUSD', 'Autodesk Maya', 'Unreal Engine Control Rig'],
+  knowsAbout: ['Character rigging', 'Creature rigging', 'Deformation and skinning', 'Python tooling', 'OpenUSD', 'Autodesk Maya', 'Unreal Engine Control Rig', 'Technical artist'],
 
   // The contact email is not stored here (this repository is public): it comes from the
   // CONTACT_EMAIL secret / .env value and is only shown to real visitors (see Contacts.astro).
-  resumeUrl: 'https://drive.google.com/file/d/13sH9EtUJQd3JMTsrTn_S0Zl7RrK3B4VO/view',
-  // Shown in the tabbed viewer of the About section. They are embedded straight from
-  // Google Drive: replace the file on Drive keeping the same link (right click >
-  // Manage versions > Upload new version) and the website updates by itself.
-  // The files must be shared as "Anyone with the link: Viewer".
-  documents: [
-    { id: 'resume', label: 'Resume', fileId: '13sH9EtUJQd3JMTsrTn_S0Zl7RrK3B4VO' },
-    { id: 'portfolio', label: 'Portfolio', fileId: '1I5REFrkIN40TamqfPeJyszqIjQQMSwos' },
-  ],
+  // Resume and portfolio of the About section: see src/data/documents.ts.
+  documents,
 
   socials: [
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/kevin-rosso/', icon: 'linkedin' },

@@ -1,0 +1,206 @@
+---
+import Base from '../layouts/Base.astro';
+import EmailLink from '../components/EmailLink.astro';
+import RevealText from '../components/RevealText.astro';
+import { secretValue } from '../lib/secrets';
+import { site } from '../data/site';
+import { contactEmail } from '../lib/email';
+import { getReelConfig } from '../lib/reel';
+
+// Update this date whenever the text below changes.
+const updated = '11 December 2026';
+const hasEmail = Boolean(contactEmail());
+const hasVat = Boolean(secretValue('VAT_NUMBER'));
+const hasAddress = Boolean(secretValue('ADDRESS'));
+const linkedin = site.socials.find((s) => s.icon === 'linkedin')?.href;
+// REEL_PUBLIC shows the reel to everyone: the Vimeo player then loads with the home page.
+const reelPublic = (await getReelConfig()).mode === 'public';
+---
+
+<Base title="Privacy notice" description={`How ${site.name}'s website handles your data.`}>
+  <article class="legal">
+    <h1>Privacy notice</h1>
+    <p class="updated">Last updated: {updated}</p>
+
+    <p class="summary">
+      In short: no advertising, no profiling, no tracking cookies. Visits are counted without cookies. Videos and
+      applets from other services on the blog load only if you accept them.
+    </p>
+
+    <h2>Who is responsible</h2>
+    <p>
+      This website is run by {site.name}, who is responsible for the personal data processed on it (the "controller"
+      under the EU General Data Protection Regulation, GDPR).
+    </p>
+    <ul>
+      {
+        hasVat && (
+          <li>
+            VAT number: <RevealText name="VAT_NUMBER" />
+          </li>
+        )
+      }
+      {
+        hasAddress && (
+          <li>
+            Address: <RevealText name="ADDRESS" />
+          </li>
+        )
+      }
+      {
+        hasEmail ? (
+          <li>
+            Email: <EmailLink label="show address" />
+          </li>
+        ) : (
+          linkedin && (
+            <li>
+              Contact: <a href={linkedin}>LinkedIn</a>
+            </li>
+          )
+        )
+      }
+    </ul>
+
+    <h2>Hosting</h2>
+    <p>
+      The site is hosted on GitHub Pages (GitHub, Inc., USA). When you open a page, your browser sends technical data
+      to GitHub's servers: your IP address, browser, the page requested and the time. GitHub records it in server
+      logs to deliver the site and keep it secure. Legal basis: legitimate interest in running the site securely
+      (Art. 6(1)(f) GDPR). GitHub takes part in the EU-US Data Privacy Framework. See the
+      <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.
+    </p>
+
+    <h2>Visit statistics</h2>
+    <p>
+      Visits are counted with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. It records the page,
+      the referring site, browser and operating system, screen size and country. It sets no cookies and stores
+      nothing on your device. Your IP address is used only briefly to tell visits apart and derive the country; it
+      is not stored. Legal basis: legitimate interest in knowing how the site is used (Art. 6(1)(f) GDPR).
+    </p>
+    <p>
+      The showreel is shared with private links, one per job application. When the reel is unlocked with a link or
+      the password, started, or watched halfway, an event is recorded with the label of that link (the company or
+      application it was sent for). This tells me whether a reel I sent was watched. It is not linked to your
+      identity, but if you are the only person who received a link, the event concerns you. Legal basis:
+      legitimate interest in following up on my applications (Art. 6(1)(f) GDPR).
+    </p>
+
+    <h2>Showreel (Vimeo)</h2>
+    <p>
+      The reel is hosted on Vimeo (Vimeo.com, Inc., USA){
+        reelPublic ? ' and its player loads with the home page' : ' and loads only after you unlock it'
+      }. It is embedded with Vimeo's "do not track" option, so Vimeo sets no tracking cookies, but it receives your IP
+      address and browser data in order to play the video. Legal basis: legitimate interest in showing my work
+      (Art. 6(1)(f) GDPR); Vimeo takes part in the EU-US Data Privacy Framework.{
+        !reelPublic &&
+          ' The password or link you used is kept in your browser\'s session storage until you close the tab, so you don\'t have to type it again.'
+      } See
+      <a href="https://vimeo.com/privacy">Vimeo's privacy policy</a>.
+    </p>
+
+    <h2>Resume and portfolio</h2>
+    <p>The documents in the About section are served by this website itself. No other service is involved.</p>
+
+    <h2>Blog: videos and applets from other services</h2>
+    <p>
+      Some posts embed videos from Vimeo or interactive applets from <a href="https://www.geogebra.org/privacy">GeoGebra</a>.
+      They do not load until you accept them in the banner shown on those posts. If you accept, your browser
+      connects to those services, which receive your IP address and may set their own cookies. Legal basis: your
+      consent (Art. 6(1)(a) GDPR), which you can withdraw at any time.
+    </p>
+    <p>
+      Your choice is stored in your browser (local storage, key <code>embed-consent</code>) for six months, then
+      you are asked again. To change it, use "Cookie settings" at the bottom of a post with embeds, or reset it here:
+    </p>
+    <p>
+      <button type="button" class="btn" data-consent-reset>Reset my choice</button>
+      <span class="reset-note" data-consent-reset-note hidden>Done: you will be asked again on the next post with embeds.</span>
+    </p>
+    <p>
+      Link previews on the blog (the cards shown when you hover a link) are prepared when the site is built and
+      served by this website: hovering a link does not contact the linked site.
+    </p>
+
+    <h2>If you write to me</h2>
+    <p>
+      If you email me, I use your address and message only to reply, and keep them for as long as the conversation
+      needs. Legal basis: taking steps at your request before a possible contract, or legitimate interest in
+      answering (Art. 6(1)(b) and (f) GDPR).
+    </p>
+
+    <h2>Your rights</h2>
+    <p>
+      You can ask for access to your data, its correction or deletion, to restrict its use, to object to it, and to
+      receive it in a portable format (Art. 15-21 GDPR). Write to me at the address above. You can also complain to
+      the data protection authority of the EU country where you live, work, or where you think the problem occurred
+      (Art. 77 GDPR).
+    </p>
+    <p>No decisions about you are made automatically, and your data is not sold or used for advertising.</p>
+  </article>
+</Base>
+
+<script>
+  const reset = document.querySelector<HTMLButtonElement>('[data-consent-reset]');
+  const note = document.querySelector<HTMLElement>('[data-consent-reset-note]');
+  reset?.addEventListener('click', () => {
+    try {
+      localStorage.removeItem('embed-consent');
+    } catch {
+      /* storage unavailable: nothing was stored */
+    }
+    note?.removeAttribute('hidden');
+  });
+</script>
+
+<style>
+  .legal {
+    position: relative;
+    z-index: 2;
+    max-width: 72ch;
+    margin: 0 auto;
+    padding: 140px var(--gutter) 40px;
+  }
+
+  .legal h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+
+  .legal h2 {
+    margin: 40px 0 12px;
+    font-size: 1.2rem;
+  }
+
+  .legal p,
+  .legal ul {
+    margin: 0 0 14px;
+    color: #d6d6d6;
+  }
+
+  .legal ul {
+    padding-left: 20px;
+  }
+
+  .updated {
+    margin-top: 8px !important;
+    color: var(--muted) !important;
+    font-size: 0.85rem;
+  }
+
+  .summary {
+    margin-top: 28px !important;
+    padding: 16px 20px;
+    border-left: 3px solid var(--red-soft);
+    background: var(--surface);
+  }
+
+  .reset-note {
+    margin-left: 12px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  code {
+    font-size: 0.9em;
+  }
+</style>

@@ -1,0 +1,182 @@
+---
+// Consent banner for posts with third-party embeds (held back by
+// src/plugins/rehype-consent-embeds.mjs). Accept and Reject weigh the same; closing = Reject.
+// The choice is kept in localStorage ("embed-consent") for 6 months; "Cookie settings" in the
+// footer and the placeholders' button reopen the banner.
+interface Props {
+  providers: string[];
+}
+
+const { providers } = Astro.props;
+const names =
+  providers.length > 1 ? `${providers.slice(0, -1).join(', ')} and ${providers.at(-1)}` : (providers[0] ?? '');
+---
+
+<section class="consent" role="region" aria-label="Cookie consent" data-consent-banner hidden>
+  <button class="consent-close" type="button" aria-label="Close and reject" data-consent-choice="reject">×</button>
+  <p class="consent-text">
+    This post includes content from <strong>{names}</strong>. Loading it sends your IP address to {
+      providers.length > 1 ? 'these services' : 'this service'
+    } and lets {providers.length > 1 ? 'them' : 'it'} set cookies. <a href="/privacy/">Privacy notice</a>
+  </p>
+  <div class="consent-actions">
+    <button class="choice" type="button" data-consent-choice="reject">Reject</button>
+    <button class="choice" type="button" data-consent-choice="accept">Accept</button>
+  </div>
+</section>
+
+<script>
+  const KEY = 'embed-consent';
+  const MAX_AGE = 182 * 24 * 3600 * 1000; // ask again after about 6 months
+
+  type Choice = 'accept' | 'reject';
+
+  function stored(): Choice | null {
+    try {
+      const value = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { choice?: string; at?: number } | null;
+      if (!value || (value.choice !== 'accept' && value.choice !== 'reject')) return null;
+      if (typeof value.at !== 'number' || Date.now() - value.at > MAX_AGE) return null;
+      return value.choice;
+    } catch {
+      return null;
+    }
+  }
+
+  function store(choice: Choice) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ choice, at: Date.now() }));
+    } catch {
+      /* storage unavailable: the choice holds for this page view only */
+    }
+  }
+
+  let loaded = false;
+  function loadEmbeds() {
+    if (loaded) return;
+    loaded = true;
+    // Frames first, so scripts that drive them (Vimeo player.js) find them in place.
+    document.querySelectorAll<HTMLIFrameElement>('iframe[data-consent-src]').forEach((frame) => {
+      frame.removeAttribute('srcdoc');
+      frame.src = frame.dataset.consentSrc!;
+      delete frame.dataset.consentSrc;
+    });
+    document.querySelectorAll<HTMLScriptElement>('script[data-consent-src]').forEach((held) => {
+      const script = document.createElement('script');
+      script.src = held.dataset.consentSrc!;
+      held.replaceWith(script);
+    });
+  }
+
+  const banner = document.querySelector<HTMLElement>('[data-consent-banner]');
+  const embeds = document.querySelectorAll('[data-consent-src]');
+  if (banner && embeds.length) {
+    const open = () => {
+      banner.hidden = false;
+      banner.querySelector<HTMLButtonElement>('[data-consent-choice="accept"]')?.focus({ preventScroll: true });
+    };
+    const decide = (choice: Choice) => {
+      store(choice);
+      banner.hidden = true;
+      if (choice === 'accept') loadEmbeds();
+      // Withdrawing consent: the loaded players can't be unloaded cleanly, so start the page afresh.
+      else if (loaded) location.reload();
+    };
+
+    banner.querySelectorAll<HTMLButtonElement>('[data-consent-choice]').forEach((b) =>
+      b.addEventListener('click', () => decide(b.dataset.consentChoice as Choice)),
+    );
+    banner.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') decide('reject');
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-consent-open]').forEach((b) => {
+      b.hidden = false;
+      b.addEventListener('click', open);
+    });
+    // The placeholders inside blocked frames ask for the banner with a message.
+    const frames = [...document.querySelectorAll<HTMLIFrameElement>('iframe[data-provider]')];
+    window.addEventListener('message', (e) => {
+      if (e.data === 'consent-open' && frames.some((f) => f.contentWindow === e.source)) open();
+    });
+
+    const choice = stored();
+    if (choice === 'accept') loadEmbeds();
+    else if (!choice) banner.hidden = false;
+  }
+</script>
+
+<style>
+  .consent {
+    position: fixed;
+    inset: auto 16px calc(var(--nav-h) + 16px);
+    z-index: 110;
+    display: grid;
+    gap: 10px;
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 20px 44px 20px 22px;
+    border: 1px solid var(--surface-2);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.6);
+    font-size: 0.9rem;
+  }
+
+  .consent[hidden] {
+    display: none;
+  }
+
+  .consent-text {
+    color: #d6d6d6;
+  }
+
+  .consent-text strong {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* Reject and Accept look exactly alike: neither choice is pushed. */
+  .consent-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .choice {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: #fff;
+    font: 600 0.9rem/1 var(--font);
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .choice:hover,
+  .choice:focus-visible {
+    background: #3a3a3a;
+    color: var(--red-soft);
+  }
+
+  .choice:focus-visible {
+    outline: 2px solid var(--red-soft);
+    outline-offset: 2px;
+  }
+
+  .consent-close {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 400 1.4rem/1 var(--font);
+    cursor: pointer;
+  }
+
+  .consent-close:hover,
+  .consent-close:focus-visible {
+    color: #fff;
+  }
+</style>

@@ -1,0 +1,40 @@
+---
+// Text from a build secret (src/lib/secrets.ts), shipped scrambled and shown to real visitors
+// on their first interaction. Renders nothing when the secret is not set.
+import { scramble, secretValue, type SecretName } from '../lib/secrets';
+
+interface Props {
+  name: SecretName;
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+const value = secretValue(name);
+// Same length as the real text, so the layout doesn't jump when it appears.
+const placeholder = '•'.repeat(Math.min(value.length, 24));
+---
+
+{
+  value && (
+    <span class={className} data-reveal={scramble(value)} aria-live="polite">
+      {placeholder}
+    </span>
+  )
+}
+
+<script>
+  const items = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+  if (items.length) {
+    const events = ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'scroll'];
+    const reveal = () => {
+      for (const el of items) {
+        if (!el.dataset.reveal) continue;
+        el.textContent = new TextDecoder().decode(Uint8Array.from(atob(el.dataset.reveal), (c) => c.charCodeAt(0)));
+        el.textContent = [...el.textContent].reverse().join('');
+        delete el.dataset.reveal;
+      }
+      events.forEach((e) => removeEventListener(e, reveal));
+    };
+    events.forEach((e) => addEventListener(e, reveal, { passive: true }));
+  }
+</script>

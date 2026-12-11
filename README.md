@@ -102,6 +102,18 @@ For each label you will see these events:
 - Post covers become 1200x630 JPEG link previews automatically.
 - After going live: add the site to Google Search Console and Bing Webmaster Tools (verify with a DNS TXT record) and submit `https://kevinrosso.me/sitemap.xml`.
 
-## Contact email
+## Contact email, VAT number and address
 
-The address is not written anywhere in the repository. Put it in `.env` (`CONTACT_EMAIL=...`) for local work and add a repository secret named `CONTACT_EMAIL` on GitHub (Settings > Secrets and variables > Actions, or `gh secret set CONTACT_EMAIL`). At build time it is scrambled; the page unscrambles it when a visitor first moves the mouse, touches the screen or presses a key, so crawlers and simple scrapers do not find it.
+None of them is written anywhere in the repository. Put them in `.env` for local work and add
+repository secrets with the same names on GitHub (Settings > Secrets and variables > Actions, or
+`gh secret set NAME`):
+
+| Secret          | Shown                              |
+| --------------- | ---------------------------------- |
+| `CONTACT_EMAIL` | Contacts section, privacy page     |
+| `VAT_NUMBER`    | Footer of every page, privacy page |
+| `ADDRESS`       | Privacy page only                  |
+
+At build time they are scrambled; the page unscrambles them when a visitor first moves the mouse,
+touches the screen, scrolls or presses a key, so crawlers and simple scrapers do not find them.
+An empty value hides that line. `npm run check` fails if any of them appears in plain text in `dist/`.

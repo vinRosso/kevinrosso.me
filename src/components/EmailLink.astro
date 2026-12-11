@@ -1,0 +1,48 @@
+---
+// Email link revealed only to real visitors (see src/lib/email.ts). Renders nothing without CONTACT_EMAIL.
+import { scrambledEmail } from '../lib/email';
+
+interface Props {
+  class?: string;
+  /** Text shown until the address is revealed. */
+  label?: string;
+}
+
+const { class: className, label = 'Email me' } = Astro.props;
+const scrambled = scrambledEmail();
+---
+
+{
+  scrambled && (
+    <a class={className} href="#" data-mail={scrambled}>
+      {label}
+    </a>
+  )
+}
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-mail]')];
+  if (links.length) {
+    const events = ['pointermove', 'pointerdown', 'touchstart', 'keydown'];
+    const reveal = () => {
+      for (const link of links) {
+        if (!link.dataset.mail) continue;
+        const address = [...atob(link.dataset.mail)].reverse().join('');
+        link.textContent = address;
+        link.href = `mailto:${address}`;
+        delete link.dataset.mail;
+      }
+      events.forEach((e) => removeEventListener(e, reveal));
+    };
+    events.forEach((e) => addEventListener(e, reveal, { passive: true }));
+    // Clicking the link before anything else has moved: show it instead of jumping.
+    links.forEach((link) =>
+      link.addEventListener('click', (ev) => {
+        if (link.dataset.mail) {
+          ev.preventDefault();
+          reveal();
+        }
+      }),
+    );
+  }
+</script>
