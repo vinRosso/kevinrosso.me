@@ -8,6 +8,7 @@ import romulus from '../assets/posters/romulus.jpg';
 import youngWoman from '../assets/posters/young_woman_and_the_sea.jpg';
 import adagio from '../assets/posters/adagio.jpg';
 import enea from '../assets/posters/enea.jpg';
+import { documents } from './documents';
 
 export const site = {
   name: 'Kevin Rosso',
@@ -39,15 +40,8 @@ export const site = {
 
   // The contact email is not stored here (this repository is public): it comes from the
   // CONTACT_EMAIL secret / .env value and is only shown to real visitors (see Contacts.astro).
-  resumeUrl: 'https://drive.google.com/file/d/13sH9EtUJQd3JMTsrTn_S0Zl7RrK3B4VO/view',
-  // Shown in the tabbed viewer of the About section. They are embedded straight from
-  // Google Drive: replace the file on Drive keeping the same link (right click >
-  // Manage versions > Upload new version) and the website updates by itself.
-  // The files must be shared as "Anyone with the link: Viewer".
-  documents: [
-    { id: 'resume', label: 'Resume', fileId: '13sH9EtUJQd3JMTsrTn_S0Zl7RrK3B4VO' },
-    { id: 'portfolio', label: 'Portfolio', fileId: '1I5REFrkIN40TamqfPeJyszqIjQQMSwos' },
-  ],
+  // Resume and portfolio of the About section: see src/data/documents.ts.
+  documents,
 
   socials: [
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/kevin-rosso/', icon: 'linkedin' },

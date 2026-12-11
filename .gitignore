@@ -21,3 +21,7 @@ Thumbs.db
 
 # Files waiting to be deleted by hand
 _to_delete/
+
+# downloaded at build time (src/integrations/self-host.mjs, src/plugins/rehype-link-previews.mjs)
+public/docs/
+public/link-previews/

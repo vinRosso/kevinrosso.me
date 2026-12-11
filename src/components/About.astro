@@ -36,11 +36,9 @@ const coding = yearsSince(site.codingSince);
     </div>
 
     <aside class="docs" aria-label="Resume and portfolio" data-docs>
-      <iframe
-        class="viewer"
-        title={site.documents[0].label}
-        data-src={`https://drive.google.com/file/d/${site.documents[0].fileId}/preview`}
-        allow="autoplay"></iframe>
+      <div class="viewer" role="document" tabindex="0" aria-label={site.documents[0].label} data-viewer>
+        <p class="viewer-status" data-status>Loading…</p>
+      </div>
       <div class="tabs" role="tablist">
         {
           site.documents.map((d, i) => (
@@ -49,33 +47,82 @@ const coding = yearsSince(site.codingSince);
               type="button"
               role="tab"
               aria-selected={i === 0 ? 'true' : 'false'}
-              data-file={d.fileId}
+              data-src={`/docs/${d.id}.pdf`}
             >
               {d.label}
             </button>
           ))
         }
       </div>
+      <a class="download" href={`/docs/${site.documents[0].id}.pdf`} download data-download>
+        Download {site.documents[0].label.toLowerCase()} (PDF)
+      </a>
     </aside>
   </div>
 </section>
 
 <script>
+  // The PDFs are served by the site (src/integrations/self-host.mjs) and drawn with pdf.js,
+  // so they look the same on phones, where browsers can't show a PDF inside a page.
+  import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
   const docs = document.querySelector<HTMLElement>('[data-docs]');
   if (docs) {
     const tabs = [...docs.querySelectorAll<HTMLButtonElement>('.tab')];
-    const frame = docs.querySelector<HTMLIFrameElement>('.viewer')!;
+    const viewer = docs.querySelector<HTMLElement>('[data-viewer]')!;
+    const download = docs.querySelector<HTMLAnchorElement>('[data-download]')!;
+    let current = 0; // bumps on every switch, so a slow render of the previous file stops
+
+    async function render(src: string) {
+      const run = ++current;
+      const status = document.createElement('p');
+      status.className = 'viewer-status';
+      status.textContent = 'Loading…';
+      viewer.replaceChildren(status);
+      viewer.scrollTop = 0;
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        const pdf = await pdfjs.getDocument(src).promise;
+        if (run !== current) return;
+        const width = viewer.clientWidth;
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        status.remove();
+        for (let n = 1; n <= pdf.numPages; n++) {
+          const page = await pdf.getPage(n);
+          if (run !== current) return;
+          const base = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: (width / base.width) * ratio });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.setAttribute('aria-hidden', 'true');
+          viewer.append(canvas);
+          await page.render({ canvas, viewport }).promise;
+        }
+      } catch {
+        if (run !== current) return;
+        status.textContent = 'This document could not be shown here.';
+        viewer.replaceChildren(status);
+      }
+    }
+
     const show = (tab: HTMLButtonElement) => {
-      const id = tab.dataset.file!;
+      const label = tab.textContent?.trim() ?? '';
       tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      frame.title = tab.textContent?.trim() ?? '';
-      frame.src = `https://drive.google.com/file/d/${id}/preview`;
+      viewer.setAttribute('aria-label', label);
+      download.href = tab.dataset.src!;
+      download.textContent = `Download ${label.toLowerCase()} (PDF)`;
+      render(tab.dataset.src!);
     };
     tabs.forEach((t) => t.addEventListener('click', () => show(t)));
 
-    // The Drive viewer weighs about 2 MB: it is only loaded when the section is about to be seen.
+    // pdf.js is about 1 MB: it is only loaded when the section is about to be seen.
+    let started = false;
     const first = () => {
-      if (!frame.src) frame.src = frame.dataset.src!;
+      if (started) return;
+      started = true;
+      render(tabs[0].dataset.src!);
     };
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
@@ -87,7 +134,7 @@ const coding = yearsSince(site.codingSince);
         },
         { rootMargin: '200px' },
       );
-      io.observe(frame);
+      io.observe(viewer);
     } else {
       first();
     }
@@ -142,12 +189,46 @@ const coding = yearsSince(site.codingSince);
   }
 
   .viewer {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     width: 100%;
     aspect-ratio: 4 / 5;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border: 2px solid var(--bg);
-    background: var(--bg);
+    background: var(--surface);
     color-scheme: dark;
+  }
+
+  .viewer :global(canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #fff;
+  }
+
+  .viewer:focus-visible {
+    outline: 2px solid var(--red-soft);
+  }
+
+  .viewer-status,
+  .viewer :global(.viewer-status) {
+    margin: auto;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .download {
+    display: block;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+
+  .download:hover {
+    color: var(--red-soft);
   }
 
   .tabs {

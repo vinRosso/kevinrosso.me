@@ -9,6 +9,7 @@ import rehypeLinkPreviews from './src/plugins/rehype-link-previews.mjs';
 import rehypeHeadingMath from './src/plugins/rehype-heading-math.mjs';
 import { bundledThemes } from 'shiki/themes';
 import mel from './src/plugins/mel.tmLanguage.mjs';
+import selfHost from './src/integrations/self-host.mjs';
 
 // github-dark plus a soft tone for MEL $variables (the stock theme leaves them plain white).
 const githubDark = (await bundledThemes['github-dark']()).default;
@@ -24,6 +25,8 @@ const theme = {
 export default defineConfig({
   site: 'https://kevinrosso.me',
   trailingSlash: 'ignore',
+  // Downloads the Drive documents so the site serves them itself.
+  integrations: [selfHost()],
   build: {
     format: 'directory',
     // The CSS is tiny: inlining it removes render-blocking requests.
