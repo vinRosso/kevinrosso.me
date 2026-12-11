@@ -21,6 +21,11 @@ export const site = {
   // Line shown under the role on the home page, with the contact buttons. Empty = hidden.
   availability: 'Open to work',
 
+  // Shown in the footer and on the privacy page. Empty = hidden.
+  vatNumber: '',
+  // Postal address, shown only on the privacy page. Empty = not published.
+  address: '',
+
   // Used to keep the "years" in the About section always up to date.
   riggingSince: '2022-03-01',
   codingSince: '2016-09-01',
